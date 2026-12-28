@@ -14,7 +14,7 @@ interface.*
 ## Installation
 
 1. **Einstellungen → Marketplace → Über Link hinzufügen** und
-   `https://github.com/bryce2071/peBs-aufklapp-bereich` eintragen (Typ *Dashboard*), dann **peBs Aufklapp-Bereich**
+   `https://github.com/bryce2071/peBs-ha-aufklapp-card` eintragen (Typ *Dashboard*), dann **peBs Aufklapp-Bereich**
    herunterladen. Die Ressource trägt der Marketplace selbst ein.
 2. Browser bzw. App einmal neu laden. Danach steht „peBs Aufklapp-Bereich“ in der Kartenauswahl.
 

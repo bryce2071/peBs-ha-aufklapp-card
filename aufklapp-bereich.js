@@ -1,5 +1,5 @@
 /*
- * Aufklapp-Bereich – Karte für Home Assistant  –  v1.0.1
+ * Aufklapp-Bereich – Karte für Home Assistant  –  v1.0.2
  *
  * Eine Überschrift mit Doppelpfeil ganz rechts. Darunter Karten, die immer sichtbar sind, und Karten,
  * die erst nach einem Tipp auf den Pfeil erscheinen (und mit einem zweiten Tipp wieder verschwinden).
@@ -32,12 +32,12 @@
  * Braucht eine Karte mehr Platz, als ihre Zeilen hergeben, wächst sie mit, statt in die Karte darunter
  * zu ragen.
  *
- * Quelle: https://github.com/bryce2071/peBs-aufklapp-bereich (MIT-Lizenz)
+ * Quelle: https://github.com/bryce2071/peBs-ha-aufklapp-card (MIT-Lizenz)
  */
 (() => {
   const TAG = "aufklapp-bereich";
   const EDITOR_TAG = "aufklapp-bereich-editor";
-  const VERSION = "1.0.1";
+  const VERSION = "1.0.2";
   if (customElements.get(TAG)) return;
 
   const ICON_ZU = "mdi:chevron-double-down";
