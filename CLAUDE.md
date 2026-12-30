@@ -41,3 +41,18 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
 - Die Karte rechnet nichts: Der Sensor muss den fertigen Satz als Zustand liefern (Zustände sind höchstens
   255 Zeichen lang; kurz halten, sonst bricht die Überschrift am Handy um).
 - Erster Einsatz: Bereich „Abfall“ auf der Startseite des Autors („Nächste Abholung in … Tagen“).
+
+## Text links neben der Überschrift (seit 1.3.0)
+
+- Feld `text_links: true` (Editor: Schalter „Text links neben der Überschrift“): Der Text steht links direkt hinter
+  dem Titel statt rechts vor dem Pfeil. Ohne `text` wirkt der Schalter nicht.
+- Technik: Die Überschriften-Karte von Home Assistant kann Badges nur rechts zeigen. Deshalb besteht die Zeile dann
+  aus drei Teilen in einer Flex-Zeile (`.kopfzeile.links`): Überschriften-Karte nur mit Titel und Symbol
+  (`.kopf-titel`, so breit wie ihr Inhalt, höchstens 60 %), der eigene Text der Karte (`.kopftext`, füllt den Rest,
+  kürzt mit „…“) und eine zweite Überschriften-Karte ohne Titel mit Vorschau-Symbolen und Pfeil (`.kopf-rest`,
+  `this._kopfRest`). `_kopfConfigs()` liefert beide Konfigurationen, `_textZeigen()` schreibt bei jedem `hass` den
+  Zustand (über `hass.formatEntityState`, mehrere Entitäten mit „ · “ getrennt).
+- Der Text ist kein Badge mehr, ein Tipp darauf klappt wie die übrige Zeile auf und zu.
+- Test im Browser mit nachgebauter `hui-card` (Titel `flex: 1`, Badges rechts): Reihenfolge Titel – Text – Pfeil,
+  Tipp auf den Text klappt auf, Pfeil wechselt; ohne `text_links` bleibt alles wie in 1.2.0.
+- Erster Einsatz: Bereich „Abfall“ auf der Startseite des Autors.

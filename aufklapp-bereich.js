@@ -1,5 +1,5 @@
 /*
- * Aufklapp-Bereich – Karte für Home Assistant  –  v1.2.0
+ * Aufklapp-Bereich – Karte für Home Assistant  –  v1.3.0
  *
  * Eine Überschrift mit Doppelpfeil ganz rechts. Darunter Karten, die immer sichtbar sind, und Karten,
  * die erst nach einem Tipp auf die Überschrift erscheinen (und mit einem zweiten Tipp wieder verschwinden).
@@ -8,7 +8,8 @@
  * rollt die Überschrift wieder ins Bild, falls sie nach oben hinausgeschoben war.
  * In der Überschrift links neben dem Pfeil eine Vorschau: die Symbole der gewählten Geräte, solange
  * sie eingeschaltet sind. Seit 1.2.0 außerdem ein Text: der Zustand gewählter Entitäten steht immer in
- * der Überschrift, auch zugeklappt (z. B. „Nächste Abholung in 10 Tagen“).
+ * der Überschrift, auch zugeklappt (z. B. „Nächste Abholung in 10 Tagen“). Seit 1.3.0 kann dieser Text
+ * statt rechts vor dem Pfeil auch links direkt neben der Überschrift stehen (text_links).
  *
  * Alles lässt sich im grafischen Editor einstellen – auch die Karten selbst (hinzufügen, bearbeiten,
  * verschieben, löschen), genau wie in einem Stapel.
@@ -21,6 +22,8 @@
  *   - light.esstisch                 #   (das Symbol wird aus den Karten übernommen, falls dort eins steht)
  * text:                              # optional, Zustand dieser Entitäten als Text in der Überschrift,
  *   - sensor.naechster_termin        #   immer sichtbar, auch zugeklappt
+ * text_links: false                  # optional, true = der Text steht links direkt neben der Überschrift
+ *                                    #   (sonst rechts vor dem Pfeil)
  * aufgeklappt: false                 # optional, beim Öffnen des Dashboards schon aufgeklappt
  * merken: false                      # optional, letzten Zustand auf diesem Gerät merken
  * helfer: input_boolean.xyz          # optional, Zustand über einen Helfer – dann auf allen Geräten gleich
@@ -43,7 +46,7 @@
 (() => {
   const TAG = "aufklapp-bereich";
   const EDITOR_TAG = "aufklapp-bereich-editor";
-  const VERSION = "1.2.0";
+  const VERSION = "1.3.0";
   if (customElements.get(TAG)) return;
 
   const ICON_ZU = "mdi:chevron-double-down";
@@ -67,6 +70,18 @@
     .kopfzeile.klickbar:hover, .unten:hover { background: rgba(127, 127, 127, 0.08); }
     .kopfzeile.klickbar:active, .unten:active { background: rgba(127, 127, 127, 0.16); }
     .kopfzeile:focus-visible, .unten:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+    .kopfzeile.links { display: flex; align-items: center; gap: 4px; }
+    .kopfzeile.links > .kopf-titel { flex: 0 1 auto; min-width: 0; max-width: 60%; }
+    .kopfzeile.links > .kopf-rest { flex: 0 0 auto; }
+    .kopftext {
+      flex: 1 1 0;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--secondary-text-color);
+      font-size: 14px;
+    }
     .unten {
       display: flex;
       align-items: center;
@@ -192,6 +207,7 @@
       this._alle().forEach((el) => {
         el.hass = hass;
       });
+      this._textZeigen();
       this._layout();
     }
 
@@ -284,17 +300,29 @@
 
     // ---------- Aufbau ----------
 
-    _kopfConfig() {
+    // Text links neben der Überschrift (seit 1.3.0)? Nur sinnvoll, wenn es einen Text gibt.
+    _textLinks() {
       const c = this._config;
+      return c.text_links === true && c.text.length > 0;
+    }
+
+    // Die Überschrift. Normal eine Überschriften-Karte: Titel links, rechts Texte, Vorschau-Symbole, Pfeil.
+    // Mit „Text links“ zwei: [Titel] – eigener Text – [Vorschau-Symbole, Pfeil]; der Text dazwischen
+    // gehört der Karte selbst (.kopftext) und steht so direkt neben dem Titel.
+    _kopfConfigs() {
+      const c = this._config;
+      const links = this._textLinks();
       const alleKarten = [...c.karten, ...c.details];
       // Text in der Überschrift: der Zustand der Entität, ohne Symbol, immer sichtbar
-      const texte = c.text.map((entity) => ({
-        type: "entity",
-        entity,
-        show_state: true,
-        show_icon: false,
-        tap_action: { action: "none" },
-      }));
+      const texte = links
+        ? []
+        : c.text.map((entity) => ({
+            type: "entity",
+            entity,
+            show_state: true,
+            show_icon: false,
+            tap_action: { action: "none" },
+          }));
       const badges = c.vorschau.map((entity) => {
         const icon = symbolAusKarten(entity, alleKarten);
         return {
@@ -316,13 +344,36 @@
           tap_action: { action: "fire-dom-event", aufklapp_bereich: { id: this._id } },
         });
       }
-      return {
+      const stil = c.stil === "subtitle" ? "subtitle" : "title";
+      const titel = {
         type: "heading",
         heading: c.titel || "",
-        heading_style: c.stil === "subtitle" ? "subtitle" : "title",
+        heading_style: stil,
         ...(c.icon ? { icon: c.icon } : {}),
-        badges,
+        badges: links ? [] : badges,
       };
+      const rest = links ? { type: "heading", heading: "", heading_style: stil, badges } : null;
+      return [titel, rest];
+    }
+
+    // Zustand der Text-Entitäten als ein Text (mehrere mit „ · “ getrennt)
+    _textZeigen() {
+      if (!this._kopftext) return;
+      const hass = this._hass;
+      const teile = this._config.text.map((entity) => {
+        const st = hass && hass.states[entity];
+        if (!st) return "";
+        if (typeof hass.formatEntityState === "function") {
+          try {
+            return hass.formatEntityState(st);
+          } catch (e) {
+            return st.state;
+          }
+        }
+        return st.state;
+      });
+      const text = teile.filter(Boolean).join(" · ");
+      if (this._kopftext.textContent !== text) this._kopftext.textContent = text;
     }
 
     _neueKarte(cfg) {
@@ -357,6 +408,7 @@
         if (i >= 0) l[i] = neu;
       }
       if (this._kopf === alt) this._kopf = neu;
+      if (this._kopfRest === alt) this._kopfRest = neu;
     }
 
     _aufbauen() {
@@ -379,8 +431,22 @@
       this._kopfzeile.addEventListener("keydown", (ev) => this._taste(ev, false));
       this._unten.addEventListener("click", () => this._tipp(true));
       this._unten.addEventListener("keydown", (ev) => this._taste(ev, true));
-      this._kopf = this._neueKarte(this._kopfConfig());
+      const [titelCfg, restCfg] = this._kopfConfigs();
+      this._kopf = this._neueKarte(titelCfg);
       this._kopfzeile.appendChild(this._kopf);
+      this._kopfRest = null;
+      this._kopftext = null;
+      this._kopfzeile.classList.toggle("links", !!restCfg);
+      if (restCfg) {
+        this._kopf.classList.add("kopf-titel");
+        this._kopftext = document.createElement("div");
+        this._kopftext.className = "kopftext";
+        this._kopfzeile.appendChild(this._kopftext);
+        this._kopfRest = this._neueKarte(restCfg);
+        this._kopfRest.classList.add("kopf-rest");
+        this._kopfzeile.appendChild(this._kopfRest);
+        this._textZeigen();
+      }
       this._karten = this._config.karten.map((k) => this._neueKarte(kopie(k)));
       this._karten.forEach((el) => oben.appendChild(el));
       this._details = this._config.details.map((k) => this._neueKarte(kopie(k)));
@@ -399,7 +465,7 @@
     }
 
     _alle() {
-      return [this._kopf, ...this._karten, ...this._details].filter(Boolean);
+      return [this._kopf, this._kopfRest, ...this._karten, ...this._details].filter(Boolean);
     }
 
     _anwenden(kopfNeu = true) {
@@ -424,10 +490,13 @@
       if (this._nachOben && !this._offen) this._kopfZeigen();
       if (!this._offen) this._nachOben = false;
       if (kopfNeu && this._kopf) {
-        const cfg = this._kopfConfig();
-        this._kopf._abConfig = cfg;
-        if ("config" in this._kopf) this._kopf.config = cfg;
-        else if (typeof this._kopf.setConfig === "function") this._kopf.setConfig(cfg);
+        const [titelCfg, restCfg] = this._kopfConfigs();
+        [[this._kopf, titelCfg], [this._kopfRest, restCfg]].forEach(([el, cfg]) => {
+          if (!el || !cfg) return;
+          el._abConfig = cfg;
+          if ("config" in el) el.config = cfg;
+          else if (typeof el.setConfig === "function") el.setConfig(cfg);
+        });
       }
       // gerade aufgeklappt: erst jetzt haben die Karten darin eine Größe
       if (warZu && !this._detailsBox.hidden) this._spaeterAnordnen();
@@ -530,6 +599,7 @@
     { name: "icon", selector: { icon: {} } },
     { name: "vorschau", selector: { entity: { multiple: true } } },
     { name: "text", selector: { entity: { multiple: true } } },
+    { name: "text_links", selector: { boolean: {} } },
     {
       name: "",
       type: "grid",
@@ -558,6 +628,7 @@
     icon: "Symbol",
     vorschau: "Vorschau in der Überschrift",
     text: "Text in der Überschrift",
+    text_links: "Text links neben der Überschrift",
     aufgeklappt: "Beim Öffnen aufgeklappt",
     merken: "Zustand auf diesem Gerät merken",
     helfer: "Helfer (optional)",
@@ -567,6 +638,7 @@
   const HILFE = {
     vorschau: "Diese Geräte erscheinen als Symbol neben dem Pfeil, solange sie an sind.",
     text: "Der Zustand dieser Entitäten steht als Text in der Überschrift – immer, auch zugeklappt (z. B. ein Sensor „Nächste Abholung in 10 Tagen“).",
+    text_links: "Aus: Der Text steht rechts vor dem Pfeil. Ein: Er steht links direkt hinter der Überschrift.",
     merken: "Sonst ist der Bereich nach jedem Neuladen wieder im Ausgangszustand.",
     helfer: "Mit einem Ein/Aus-Helfer ist der Bereich auf allen Geräten gleich auf- oder zugeklappt.",
   };
@@ -703,6 +775,7 @@
         icon: c.icon || "",
         vorschau: liste(c.vorschau),
         text: liste(c.text),
+        text_links: c.text_links === true,
         aufgeklappt: c.aufgeklappt === true,
         merken: c.merken === true,
         helfer: c.helfer || "",
@@ -738,7 +811,7 @@
       neu.vorschau = liste(v.vorschau);
       if (liste(v.text).length) neu.text = liste(v.text);
       else delete neu.text;
-      for (const k of ["aufgeklappt", "merken"]) {
+      for (const k of ["aufgeklappt", "merken", "text_links"]) {
         if (v[k] === true) neu[k] = true;
         else delete neu[k];
       }
@@ -754,7 +827,7 @@
 
     _senden(cfg) {
       // feste Reihenfolge, damit der Code-Editor übersichtlich bleibt
-      const ordnung = ["type", "titel", "icon", "stil", "vorschau", "text", "aufgeklappt", "merken", "helfer", "karten", "details"];
+      const ordnung = ["type", "titel", "icon", "stil", "vorschau", "text", "text_links", "aufgeklappt", "merken", "helfer", "karten", "details"];
       const sortiert = {};
       ordnung.forEach((k) => {
         if (cfg[k] !== undefined) sortiert[k] = cfg[k];

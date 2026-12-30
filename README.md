@@ -29,6 +29,9 @@ interface.*
 - **Text in der Überschrift** (seit 1.2.0): Entitäten auswählen – ihr Zustand steht als Text neben dem
   Pfeil, immer, auch wenn der Bereich zugeklappt ist. Gedacht für einen Sensor, dessen Zustand schon der
   fertige Satz ist. Lange Texte rutschen auf schmalen Bildschirmen in eine eigene Zeile unter die Überschrift.
+- **Text links neben der Überschrift** (seit 1.3.0): Schalter dazu. Aus = der Text steht rechts vor dem
+  Pfeil. Ein = er steht links direkt hinter der Überschrift; rechts bleiben nur Vorschau-Symbole und Pfeil.
+  Ist die Zeile zu schmal, wird der Text mit „…“ gekürzt statt umgebrochen.
 - **Beim Öffnen aufgeklappt**, **Zustand auf diesem Gerät merken** (sonst nach jedem Neuladen wieder im
   Ausgangszustand) oder ein **Helfer** (Ein/Aus-Schalter, `input_boolean`) – dann ist der Bereich auf
   allen Geräten gleich auf- oder zugeklappt.
@@ -69,6 +72,7 @@ details:
 | `stil` | optional, `title` = groß (Standard), `subtitle` = klein |
 | `vorschau` | optional, Liste von Entitäten – ihr Symbol erscheint in der Überschrift, solange sie an sind |
 | `text` | optional, Liste von Entitäten – ihr Zustand steht als Text in der Überschrift, auch zugeklappt (seit 1.2.0) |
+| `text_links` | optional, `true` = der Text steht links direkt neben der Überschrift statt rechts vor dem Pfeil (seit 1.3.0) |
 | `aufgeklappt` | optional, `true` = beim Öffnen schon aufgeklappt |
 | `merken` | optional, `true` = letzten Zustand auf diesem Gerät merken |
 | `helfer` | optional, `input_boolean` – Zustand über den Helfer, auf allen Geräten gleich |
