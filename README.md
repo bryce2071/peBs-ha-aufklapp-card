@@ -1,7 +1,9 @@
 # Aufklapp-Bereich
 
 Eine Überschrift mit Doppelpfeil ganz rechts: Darunter stehen Karten, die immer sichtbar sind, und
-Karten, die erst nach einem Tipp auf den Pfeil erscheinen – ein zweiter Tipp klappt sie wieder zu. In
+Karten, die erst nach einem Tipp auf die Überschrift erscheinen – ein zweiter Tipp klappt sie wieder zu.
+Die ganze Zeile reagiert, nicht nur der Pfeil. Ist der Bereich aufgeklappt, steht ganz unten eine Zeile
+„… zuklappen“, die ebenfalls auf ganzer Breite reagiert (seit 1.1.0). In
 der Überschrift links neben dem Pfeil zeigt eine Vorschau die Symbole ausgewählter Geräte, solange sie
 eingeschaltet sind (z. B. welche Lampen gerade brennen).
 
@@ -80,6 +82,9 @@ statt in die Karte darunter zu ragen.
 ## Hinweise
 
 - Die Überschrift ist die eingebaute Überschriften-Karte von Home Assistant, der Pfeil ein Knopf darin.
+- Seit 1.1.0 liegt die Überschrift in einer Zeile, die als Ganzes auf Tipp, Klick, Eingabetaste und Leertaste
+  reagiert. Nach dem Zuklappen über die Zeile unten rollt die Überschrift wieder ins Bild, falls sie nach
+  oben hinausgeschoben war.
 - Wer die Datei vorher von Hand eingebunden hatte (`/local/aufklapp-bereich.js`), entfernt diese
   Ressource (**Einstellungen → Dashboards → ⋮ → Ressourcen**), sonst lädt der Browser die ältere Fassung.
 

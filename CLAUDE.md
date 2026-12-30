@@ -20,3 +20,14 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
   README stehen lassen.
 - Tests, Beispiele und Kommentare nur mit erfundenen Namen und Orten (z. B. „Musterstadt“): keine echten Namen,
   Adressen, Koordinaten, Kennzeichen, Vertrags- oder Versichertennummern, Zugangsdaten oder Messwerte.
+
+## Auf- und Zuklappen (seit 1.1.0, Grundregel für alle peBs-Karten vom 30.12.2026)
+
+- Die ganze Zeile der Überschrift klappt auf und zu (`.kopfzeile`, Klick, Enter, Leertaste), nicht nur der Doppelpfeil.
+  Ein Tipp auf eine offene Überschrift klappt den ganzen Bereich zu.
+- Aufgeklappt steht ganz unten die Zeile `.unten` („„Titel“ zuklappen“ mit Doppelpfeil nach oben), ebenfalls auf
+  ganzer Breite antippbar. Danach rollt die Überschrift wieder ins Bild (`_kopfZeigen`).
+- Jede aufklappbare Zeile zeigt rechts den Doppelpfeil als Markierung (zu: nach unten, offen: nach oben).
+- Technik: Der Pfeil ist weiter ein Knopf in der Überschriften-Karte (`fire-dom-event`). Je nach Gerät kommt ein
+  Tipp darauf doppelt an (Aktion und Klick auf die Zeile) – `_tipp` zählt innerhalb von 400 ms nur den ersten.
+- Test im Browser mit nachgebauter `hui-card`: Zeile auf/zu, Pfeil, Zeile unten, Überschrift wieder im Bild.

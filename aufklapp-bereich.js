@@ -1,8 +1,11 @@
 /*
- * Aufklapp-Bereich – Karte für Home Assistant  –  v1.0.2
+ * Aufklapp-Bereich – Karte für Home Assistant  –  v1.1.0
  *
  * Eine Überschrift mit Doppelpfeil ganz rechts. Darunter Karten, die immer sichtbar sind, und Karten,
- * die erst nach einem Tipp auf den Pfeil erscheinen (und mit einem zweiten Tipp wieder verschwinden).
+ * die erst nach einem Tipp auf die Überschrift erscheinen (und mit einem zweiten Tipp wieder verschwinden).
+ * Die ganze Zeile der Überschrift reagiert, nicht nur der Pfeil. Ist der Bereich aufgeklappt, steht ganz
+ * unten eine Zeile „… zuklappen“ – auch sie reagiert auf ganzer Breite. Nach dem Zuklappen von unten
+ * rollt die Überschrift wieder ins Bild, falls sie nach oben hinausgeschoben war.
  * In der Überschrift links neben dem Pfeil eine Vorschau: die Symbole der gewählten Geräte, solange
  * sie eingeschaltet sind.
  *
@@ -37,7 +40,7 @@
 (() => {
   const TAG = "aufklapp-bereich";
   const EDITOR_TAG = "aufklapp-bereich-editor";
-  const VERSION = "1.0.2";
+  const VERSION = "1.1.0";
   if (customElements.get(TAG)) return;
 
   const ICON_ZU = "mdi:chevron-double-down";
@@ -56,6 +59,27 @@
     }
     .raster > * { grid-column: span 12; min-width: 0; box-sizing: border-box; }
     .details { margin-top: ${GAP}; }
+    .kopfzeile { border-radius: var(--ha-card-border-radius, 12px); -webkit-tap-highlight-color: transparent; }
+    .kopfzeile.klickbar, .unten { cursor: pointer; user-select: none; -webkit-user-select: none; }
+    .kopfzeile.klickbar:hover, .unten:hover { background: rgba(127, 127, 127, 0.08); }
+    .kopfzeile.klickbar:active, .unten:active { background: rgba(127, 127, 127, 0.16); }
+    .kopfzeile:focus-visible, .unten:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+    .unten {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: ${GAP};
+      min-height: 40px;
+      padding: 0 8px 0 4px;
+      border-top: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
+      border-radius: 0 0 var(--ha-card-border-radius, 12px) var(--ha-card-border-radius, 12px);
+      color: var(--secondary-text-color);
+      font-size: 14px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .unten span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .unten ha-icon { --mdc-icon-size: 20px; flex: none; }
     .details.zu-vorschau { opacity: 0.5; }
   `;
 
@@ -116,6 +140,7 @@
       this._preview = false;
       this._karten = [];
       this._details = [];
+      this._zuletzt = 0;
       this.shadowRoot.addEventListener("ll-custom", (ev) => this._llCustom(ev));
       this.shadowRoot.addEventListener("card-updated", () => this._layout());
     }
@@ -217,11 +242,40 @@
       this._anwenden();
     }
 
+    // Ein Tipp auf den Pfeil meldet sich je nach Gerät doppelt (als Aktion des Pfeils und als Klick auf
+    // die Zeile) oder nur einmal – deshalb zählt innerhalb kurzer Zeit nur der erste.
+    _tipp(vonUnten = false) {
+      if (!this._config || !this._config.details.length) return;
+      const jetzt = Date.now();
+      if (jetzt - this._zuletzt < 400) return;
+      this._zuletzt = jetzt;
+      this._nachOben = vonUnten;
+      this._umschalten();
+    }
+
     _llCustom(ev) {
       const d = ev.detail && ev.detail.aufklapp_bereich;
       if (!d || d.id !== this._id) return; // fremde Ereignisse (z. B. andere Karten) weiterreichen
       ev.stopPropagation();
-      this._umschalten();
+      this._tipp();
+    }
+
+    _taste(ev, vonUnten) {
+      if (ev.target !== ev.currentTarget) return; // Tasten in einer Karte gehören der Karte
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      ev.preventDefault();
+      this._tipp(vonUnten);
+    }
+
+    // Nach dem Zuklappen von unten: Ist die Überschrift nach oben aus dem Bild gerutscht, wieder zeigen
+    _kopfZeigen() {
+      const zeile = this._kopfzeile;
+      if (!zeile || typeof zeile.getBoundingClientRect !== "function") return;
+      requestAnimationFrame(() => {
+        const r = zeile.getBoundingClientRect();
+        const hoehe = window.innerHeight || document.documentElement.clientHeight;
+        if (r.top < 64 || r.bottom > hoehe) zeile.scrollIntoView({ block: "center", behavior: "auto" });
+      });
     }
 
     // ---------- Aufbau ----------
@@ -296,12 +350,24 @@
       const root = this.shadowRoot;
       root.innerHTML = `
         <style>${STYLE}</style>
-        <div class="raster oben"></div>
-        <div class="raster details"></div>`;
+        <div class="raster oben"><div class="kopfzeile"></div></div>
+        <div class="raster details"></div>
+        <div class="unten" role="button" tabindex="0" hidden>
+          <span></span><ha-icon icon="${ICON_AUF}"></ha-icon>
+        </div>`;
       const oben = root.querySelector(".oben");
       this._detailsBox = root.querySelector(".details");
+      this._kopfzeile = root.querySelector(".kopfzeile");
+      this._unten = root.querySelector(".unten");
+      this._unten.querySelector("span").textContent = this._config.titel
+        ? `„${this._config.titel}“ zuklappen`
+        : "Zuklappen";
+      this._kopfzeile.addEventListener("click", () => this._tipp());
+      this._kopfzeile.addEventListener("keydown", (ev) => this._taste(ev, false));
+      this._unten.addEventListener("click", () => this._tipp(true));
+      this._unten.addEventListener("keydown", (ev) => this._taste(ev, true));
       this._kopf = this._neueKarte(this._kopfConfig());
-      oben.appendChild(this._kopf);
+      this._kopfzeile.appendChild(this._kopf);
       this._karten = this._config.karten.map((k) => this._neueKarte(kopie(k)));
       this._karten.forEach((el) => oben.appendChild(el));
       this._details = this._config.details.map((k) => this._neueKarte(kopie(k)));
@@ -329,6 +395,21 @@
       const warZu = this._detailsBox.hidden;
       this._detailsBox.hidden = !zeigen || this._details.length === 0;
       this._detailsBox.classList.toggle("zu-vorschau", this._preview && !this._offen);
+      const klappbar = this._details.length > 0;
+      if (this._unten) this._unten.hidden = !this._offen || !klappbar;
+      if (this._kopfzeile) {
+        this._kopfzeile.classList.toggle("klickbar", klappbar);
+        if (klappbar) {
+          this._kopfzeile.setAttribute("role", "button");
+          this._kopfzeile.setAttribute("tabindex", "0");
+          this._kopfzeile.setAttribute("aria-expanded", this._offen ? "true" : "false");
+          this._kopfzeile.title = this._offen ? "Zuklappen" : "Aufklappen";
+        } else {
+          ["role", "tabindex", "aria-expanded", "title"].forEach((a) => this._kopfzeile.removeAttribute(a));
+        }
+      }
+      if (this._nachOben && !this._offen) this._kopfZeigen();
+      if (!this._offen) this._nachOben = false;
       if (kopfNeu && this._kopf) {
         const cfg = this._kopfConfig();
         this._kopf._abConfig = cfg;
@@ -555,7 +636,7 @@
         <details class="liste" data-key="details">
           <summary><ha-icon icon="mdi:chevron-right"></ha-icon>Aufklappbare Karten <span class="anzahl"></span></summary>
           <div class="inhalt">
-            <div class="tipp">Erscheinen erst nach einem Tipp auf den Doppelpfeil.</div>
+            <div class="tipp">Erscheinen nach einem Tipp auf die Überschrift (ganze Zeile, nicht nur der Doppelpfeil). Ein zweiter Tipp klappt wieder zu – oder die Zeile „… zuklappen“ ganz unten.</div>
           </div>
         </details>`;
 
@@ -675,7 +756,7 @@
     type: TAG,
     name: "peBs Aufklapp-Bereich",
     description:
-      "Überschrift mit Doppelpfeil: einige Karten immer sichtbar, weitere Karten per Tipp auf- und zuklappen. Vorschau eingeschalteter Geräte in der Überschrift.",
+      "Überschrift mit Doppelpfeil: einige Karten immer sichtbar, weitere per Tipp auf die ganze Zeile auf- und zuklappen, unten eine Zeile zum Zuklappen. Vorschau eingeschalteter Geräte in der Überschrift.",
     preview: true,
   });
   console.info(`%c AUFKLAPP-BEREICH %c ${VERSION} `, "color:#fff;background:#4a90d9;font-weight:600", "color:#4a90d9");
