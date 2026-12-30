@@ -1,5 +1,5 @@
 /*
- * Aufklapp-Bereich – Karte für Home Assistant  –  v1.1.0
+ * Aufklapp-Bereich – Karte für Home Assistant  –  v1.2.0
  *
  * Eine Überschrift mit Doppelpfeil ganz rechts. Darunter Karten, die immer sichtbar sind, und Karten,
  * die erst nach einem Tipp auf die Überschrift erscheinen (und mit einem zweiten Tipp wieder verschwinden).
@@ -7,7 +7,8 @@
  * unten eine Zeile „… zuklappen“ – auch sie reagiert auf ganzer Breite. Nach dem Zuklappen von unten
  * rollt die Überschrift wieder ins Bild, falls sie nach oben hinausgeschoben war.
  * In der Überschrift links neben dem Pfeil eine Vorschau: die Symbole der gewählten Geräte, solange
- * sie eingeschaltet sind.
+ * sie eingeschaltet sind. Seit 1.2.0 außerdem ein Text: der Zustand gewählter Entitäten steht immer in
+ * der Überschrift, auch zugeklappt (z. B. „Nächste Abholung in 10 Tagen“).
  *
  * Alles lässt sich im grafischen Editor einstellen – auch die Karten selbst (hinzufügen, bearbeiten,
  * verschieben, löschen), genau wie in einem Stapel.
@@ -18,6 +19,8 @@
  * stil: title                        # optional, title = groß (Standard), subtitle = klein
  * vorschau:                          # optional, Symbol in der Überschrift, solange das Gerät an ist
  *   - light.esstisch                 #   (das Symbol wird aus den Karten übernommen, falls dort eins steht)
+ * text:                              # optional, Zustand dieser Entitäten als Text in der Überschrift,
+ *   - sensor.naechster_termin        #   immer sichtbar, auch zugeklappt
  * aufgeklappt: false                 # optional, beim Öffnen des Dashboards schon aufgeklappt
  * merken: false                      # optional, letzten Zustand auf diesem Gerät merken
  * helfer: input_boolean.xyz          # optional, Zustand über einen Helfer – dann auf allen Geräten gleich
@@ -40,7 +43,7 @@
 (() => {
   const TAG = "aufklapp-bereich";
   const EDITOR_TAG = "aufklapp-bereich-editor";
-  const VERSION = "1.1.0";
+  const VERSION = "1.2.0";
   if (customElements.get(TAG)) return;
 
   const ICON_ZU = "mdi:chevron-double-down";
@@ -155,7 +158,7 @@
 
     setConfig(config) {
       if (!config || typeof config !== "object") throw new Error("Ungültige Konfiguration.");
-      for (const k of ["karten", "details", "vorschau"]) {
+      for (const k of ["karten", "details", "vorschau", "text"]) {
         if (config[k] !== undefined && config[k] !== null && !Array.isArray(config[k])) {
           throw new Error(`'${k}' muss eine Liste sein.`);
         }
@@ -168,6 +171,7 @@
         karten: liste(config.karten),
         details: liste(config.details),
         vorschau: liste(config.vorschau).filter((e) => typeof e === "string" && e),
+        text: liste(config.text).filter((e) => typeof e === "string" && e),
       };
       this._schluessel = speicherSchluessel(this._config);
       this._offen = this._startZustand();
@@ -283,6 +287,14 @@
     _kopfConfig() {
       const c = this._config;
       const alleKarten = [...c.karten, ...c.details];
+      // Text in der Überschrift: der Zustand der Entität, ohne Symbol, immer sichtbar
+      const texte = c.text.map((entity) => ({
+        type: "entity",
+        entity,
+        show_state: true,
+        show_icon: false,
+        tap_action: { action: "none" },
+      }));
       const badges = c.vorschau.map((entity) => {
         const icon = symbolAusKarten(entity, alleKarten);
         return {
@@ -296,6 +308,7 @@
           visibility: [{ condition: "state", entity, state: "on" }],
         };
       });
+      badges.unshift(...texte);
       if (c.details.length) {
         badges.push({
           type: "button",
@@ -516,6 +529,7 @@
     { name: "titel", selector: { text: {} } },
     { name: "icon", selector: { icon: {} } },
     { name: "vorschau", selector: { entity: { multiple: true } } },
+    { name: "text", selector: { entity: { multiple: true } } },
     {
       name: "",
       type: "grid",
@@ -543,6 +557,7 @@
     titel: "Überschrift",
     icon: "Symbol",
     vorschau: "Vorschau in der Überschrift",
+    text: "Text in der Überschrift",
     aufgeklappt: "Beim Öffnen aufgeklappt",
     merken: "Zustand auf diesem Gerät merken",
     helfer: "Helfer (optional)",
@@ -551,6 +566,7 @@
 
   const HILFE = {
     vorschau: "Diese Geräte erscheinen als Symbol neben dem Pfeil, solange sie an sind.",
+    text: "Der Zustand dieser Entitäten steht als Text in der Überschrift – immer, auch zugeklappt (z. B. ein Sensor „Nächste Abholung in 10 Tagen“).",
     merken: "Sonst ist der Bereich nach jedem Neuladen wieder im Ausgangszustand.",
     helfer: "Mit einem Ein/Aus-Helfer ist der Bereich auf allen Geräten gleich auf- oder zugeklappt.",
   };
@@ -686,6 +702,7 @@
         titel: c.titel || "",
         icon: c.icon || "",
         vorschau: liste(c.vorschau),
+        text: liste(c.text),
         aufgeklappt: c.aufgeklappt === true,
         merken: c.merken === true,
         helfer: c.helfer || "",
@@ -719,6 +736,8 @@
         else delete neu[k];
       }
       neu.vorschau = liste(v.vorschau);
+      if (liste(v.text).length) neu.text = liste(v.text);
+      else delete neu.text;
       for (const k of ["aufgeklappt", "merken"]) {
         if (v[k] === true) neu[k] = true;
         else delete neu[k];
@@ -735,7 +754,7 @@
 
     _senden(cfg) {
       // feste Reihenfolge, damit der Code-Editor übersichtlich bleibt
-      const ordnung = ["type", "titel", "icon", "stil", "vorschau", "aufgeklappt", "merken", "helfer", "karten", "details"];
+      const ordnung = ["type", "titel", "icon", "stil", "vorschau", "text", "aufgeklappt", "merken", "helfer", "karten", "details"];
       const sortiert = {};
       ordnung.forEach((k) => {
         if (cfg[k] !== undefined) sortiert[k] = cfg[k];
@@ -756,7 +775,7 @@
     type: TAG,
     name: "peBs Aufklapp-Bereich",
     description:
-      "Überschrift mit Doppelpfeil: einige Karten immer sichtbar, weitere per Tipp auf die ganze Zeile auf- und zuklappen, unten eine Zeile zum Zuklappen. Vorschau eingeschalteter Geräte in der Überschrift.",
+      "Überschrift mit Doppelpfeil: einige Karten immer sichtbar, weitere per Tipp auf die ganze Zeile auf- und zuklappen, unten eine Zeile zum Zuklappen. Vorschau eingeschalteter Geräte und ein Text (Zustand einer Entität) in der Überschrift.",
     preview: true,
   });
   console.info(`%c AUFKLAPP-BEREICH %c ${VERSION} `, "color:#fff;background:#4a90d9;font-weight:600", "color:#4a90d9");

@@ -31,3 +31,13 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
 - Technik: Der Pfeil ist weiter ein Knopf in der Überschriften-Karte (`fire-dom-event`). Je nach Gerät kommt ein
   Tipp darauf doppelt an (Aktion und Klick auf die Zeile) – `_tipp` zählt innerhalb von 400 ms nur den ersten.
 - Test im Browser mit nachgebauter `hui-card`: Zeile auf/zu, Pfeil, Zeile unten, Überschrift wieder im Bild.
+
+## Text in der Überschrift (seit 1.2.0)
+
+- Feld `text`: Liste von Entitäten. Ihr Zustand steht als Text in der Überschrift, immer sichtbar – auch zugeklappt.
+  Im Editor „Text in der Überschrift“ (mit Hilfetext darunter).
+- Technik: je Entität ein `entity`-Badge der Überschriften-Karte mit `show_state: true`, `show_icon: false`,
+  ohne Tipp-Aktion – der Tipp geht an die Zeile und klappt auf. Reihenfolge in der Zeile: Texte, Vorschau-Symbole, Pfeil.
+- Die Karte rechnet nichts: Der Sensor muss den fertigen Satz als Zustand liefern (Zustände sind höchstens
+  255 Zeichen lang; kurz halten, sonst bricht die Überschrift am Handy um).
+- Erster Einsatz: Bereich „Abfall“ auf der Startseite des Autors („Nächste Abholung in … Tagen“).

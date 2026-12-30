@@ -5,7 +5,8 @@ Karten, die erst nach einem Tipp auf die Überschrift erscheinen – ein zweiter
 Die ganze Zeile reagiert, nicht nur der Pfeil. Ist der Bereich aufgeklappt, steht ganz unten eine Zeile
 „… zuklappen“, die ebenfalls auf ganzer Breite reagiert (seit 1.1.0). In
 der Überschrift links neben dem Pfeil zeigt eine Vorschau die Symbole ausgewählter Geräte, solange sie
-eingeschaltet sind (z. B. welche Lampen gerade brennen).
+eingeschaltet sind (z. B. welche Lampen gerade brennen). Seit 1.2.0 kann dort auch ein Text stehen: der
+Zustand ausgewählter Entitäten, immer sichtbar, auch zugeklappt (z. B. „Nächste Abholung in 10 Tagen“).
 
 So bleibt eine Startseite übersichtlich: das Wichtigste sofort, die Details auf Abruf.
 
@@ -25,6 +26,9 @@ interface.*
 - Überschrift, Symbol, Größe der Überschrift (groß oder klein).
 - **Vorschau in der Überschrift:** Geräte auswählen – ihr Symbol erscheint neben dem Pfeil, solange sie an
   sind. Das Symbol wird aus den Karten übernommen, falls dort eins eingestellt ist.
+- **Text in der Überschrift** (seit 1.2.0): Entitäten auswählen – ihr Zustand steht als Text neben dem
+  Pfeil, immer, auch wenn der Bereich zugeklappt ist. Gedacht für einen Sensor, dessen Zustand schon der
+  fertige Satz ist. Lange Texte rutschen auf schmalen Bildschirmen in eine eigene Zeile unter die Überschrift.
 - **Beim Öffnen aufgeklappt**, **Zustand auf diesem Gerät merken** (sonst nach jedem Neuladen wieder im
   Ausgangszustand) oder ein **Helfer** (Ein/Aus-Schalter, `input_boolean`) – dann ist der Bereich auf
   allen Geräten gleich auf- oder zugeklappt.
@@ -64,6 +68,7 @@ details:
 | `icon` | optional, Symbol vor der Überschrift |
 | `stil` | optional, `title` = groß (Standard), `subtitle` = klein |
 | `vorschau` | optional, Liste von Entitäten – ihr Symbol erscheint in der Überschrift, solange sie an sind |
+| `text` | optional, Liste von Entitäten – ihr Zustand steht als Text in der Überschrift, auch zugeklappt (seit 1.2.0) |
 | `aufgeklappt` | optional, `true` = beim Öffnen schon aufgeklappt |
 | `merken` | optional, `true` = letzten Zustand auf diesem Gerät merken |
 | `helfer` | optional, `input_boolean` – Zustand über den Helfer, auf allen Geräten gleich |
