@@ -56,3 +56,22 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
 - Test im Browser mit nachgebauter `hui-card` (Titel `flex: 1`, Badges rechts): Reihenfolge Titel – Text – Pfeil,
   Tipp auf den Text klappt auf, Pfeil wechselt; ohne `text_links` bleibt alles wie in 1.2.0.
 - Erster Einsatz: Bereich „Abfall“ auf der Startseite des Autors.
+
+## Textfarbe und Karten in der Überschriftzeile (seit 1.4.0)
+
+- Wunsch des Nutzers (31.12.2026): Der Text neben „Abfall“ soll sich leicht abheben (blau), und Überschrift und
+  erste Karte eines Bereichs sollen nicht „abgehackt“ in zwei Zeilen stehen.
+- `text_farbe` (Editor: „Farbe des Textes“, Auswahl mit eigener Eingabe): Name aus `TEXT_FARBEN` (`blau` = #1976d2,
+  `gruen`, `orange`, `rot`, `grau`) oder CSS-Farbe; `textFarbe()` prüft die Eingabe. Wirkt nur auf `.kopftext`,
+  also mit `text_links` (rechts sind die Texte Badges der Überschriften-Karte, die lassen sich nicht färben).
+- `kopf` (Editor: Liste „Karten in der Überschriftzeile“, dritter geliehener Stapel-Editor): Karten in
+  `.kopfkarten` zwischen `.kopf-titel` und `.kopf-rest`. Es gilt derselbe dreiteilige Aufbau wie bei `text_links`
+  (`_textLinks()` ist auch mit `kopf` wahr; ein Text steht dann immer links). Die Karten tragen `_abKopf` und
+  werden von `_layout()` übersprungen (kein Raster, die Flex-Zeile ordnet sie an). Klick und Tasten in
+  `.kopfkarten` werden nicht an die Zeile weitergereicht.
+- Schmal: `:host` ist ein Container (`container-type: inline-size`); unter 640 px bricht die Zeile um, die Karten
+  stehen dann unter Überschrift und Pfeil (`order: 3`, volle Breite).
+- Test im Browser mit nachgebauter `hui-card` bei 1500, 900 und 420 px: Reihenfolge Titel – Karte – Pfeil, Tipp auf
+  die Karte klappt nicht auf, Tipp auf den Titel schon, Textfarbe rgb(25, 118, 210).
+- Erster Einsatz: Startseite des Autors – „Abfall“ (Text blau) und der Diabetes-Bereich (Abzeichen-Leiste in der
+  Überschriftzeile).

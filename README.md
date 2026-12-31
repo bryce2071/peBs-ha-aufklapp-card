@@ -73,6 +73,8 @@ details:
 | `vorschau` | optional, Liste von Entitäten – ihr Symbol erscheint in der Überschrift, solange sie an sind |
 | `text` | optional, Liste von Entitäten – ihr Zustand steht als Text in der Überschrift, auch zugeklappt (seit 1.2.0) |
 | `text_links` | optional, `true` = der Text steht links direkt neben der Überschrift statt rechts vor dem Pfeil (seit 1.3.0) |
+| `text_farbe` | optional, Farbe des Textes links neben der Überschrift: `blau`, `gruen`, `orange`, `rot`, `grau` oder eine CSS-Farbe wie `#1976d2`; wirkt mit `text_links` (seit 1.4.0) |
+| `kopf` | optional, Karten in der Überschriftzeile – zwischen Überschrift und Doppelpfeil, z. B. eine schmale Leiste; auf schmalen Bildschirmen rutschen sie unter die Überschrift (seit 1.4.0) |
 | `aufgeklappt` | optional, `true` = beim Öffnen schon aufgeklappt |
 | `merken` | optional, `true` = letzten Zustand auf diesem Gerät merken |
 | `helfer` | optional, `input_boolean` – Zustand über den Helfer, auf allen Geräten gleich |
@@ -90,6 +92,9 @@ statt in die Karte darunter zu ragen.
 
 ## Hinweise
 
+- Seit 1.4.0: Karten unter `kopf` (im Editor „Karten in der Überschriftzeile“) stehen in derselben Zeile wie die
+  Überschrift. Ein Tipp auf so eine Karte gehört der Karte und klappt nicht auf oder zu; der Rest der Zeile
+  klappt wie gewohnt. Gedacht für flache Karten – hohe Karten machen die Zeile entsprechend hoch.
 - Die Überschrift ist die eingebaute Überschriften-Karte von Home Assistant, der Pfeil ein Knopf darin.
 - Seit 1.1.0 liegt die Überschrift in einer Zeile, die als Ganzes auf Tipp, Klick, Eingabetaste und Leertaste
   reagiert. Nach dem Zuklappen über die Zeile unten rollt die Überschrift wieder ins Bild, falls sie nach

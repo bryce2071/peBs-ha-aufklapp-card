@@ -1,5 +1,5 @@
 /*
- * Aufklapp-Bereich – Karte für Home Assistant  –  v1.3.0
+ * Aufklapp-Bereich – Karte für Home Assistant  –  v1.4.0
  *
  * Eine Überschrift mit Doppelpfeil ganz rechts. Darunter Karten, die immer sichtbar sind, und Karten,
  * die erst nach einem Tipp auf die Überschrift erscheinen (und mit einem zweiten Tipp wieder verschwinden).
@@ -10,6 +10,10 @@
  * sie eingeschaltet sind. Seit 1.2.0 außerdem ein Text: der Zustand gewählter Entitäten steht immer in
  * der Überschrift, auch zugeklappt (z. B. „Nächste Abholung in 10 Tagen“). Seit 1.3.0 kann dieser Text
  * statt rechts vor dem Pfeil auch links direkt neben der Überschrift stehen (text_links).
+ * Seit 1.4.0: Farbe für diesen Text (text_farbe, wirkt mit „Text links“) und Karten direkt in der
+ * Überschriftzeile (kopf) – zwischen Überschrift und Pfeil, z. B. eine schmale Leiste. So stehen Überschrift
+ * und Inhalt in einer Zeile statt untereinander. Auf schmalen Bildschirmen rutschen diese Karten unter die
+ * Überschrift.
  *
  * Alles lässt sich im grafischen Editor einstellen – auch die Karten selbst (hinzufügen, bearbeiten,
  * verschieben, löschen), genau wie in einem Stapel.
@@ -24,6 +28,11 @@
  *   - sensor.naechster_termin        #   immer sichtbar, auch zugeklappt
  * text_links: false                  # optional, true = der Text steht links direkt neben der Überschrift
  *                                    #   (sonst rechts vor dem Pfeil)
+ * text_farbe: blau                   # optional, Farbe des Textes links: blau, gruen, orange, rot, grau
+ *                                    #   oder eine CSS-Farbe (#1976d2); ohne Angabe grau wie bisher
+ * kopf:                              # optional, Karten in der Überschriftzeile (zwischen Überschrift und Pfeil)
+ *   - type: tile
+ *     entity: sensor.beispiel
  * aufgeklappt: false                 # optional, beim Öffnen des Dashboards schon aufgeklappt
  * merken: false                      # optional, letzten Zustand auf diesem Gerät merken
  * helfer: input_boolean.xyz          # optional, Zustand über einen Helfer – dann auf allen Geräten gleich
@@ -46,7 +55,7 @@
 (() => {
   const TAG = "aufklapp-bereich";
   const EDITOR_TAG = "aufklapp-bereich-editor";
-  const VERSION = "1.3.0";
+  const VERSION = "1.4.0";
   if (customElements.get(TAG)) return;
 
   const ICON_ZU = "mdi:chevron-double-down";
@@ -82,6 +91,16 @@
       color: var(--secondary-text-color);
       font-size: 14px;
     }
+    .kopfkarten { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: auto; }
+    .kopfkarten > * { flex: 1 1 0; min-width: 0; }
+    .kopfzeile.mitkarten { gap: 8px; }
+    .kopfzeile.mitkarten > .kopftext { flex: 0 1 auto; }
+    :host { container-type: inline-size; }
+    @container (max-width: 640px) {
+      .kopfzeile.mitkarten { flex-wrap: wrap; }
+      .kopfzeile.mitkarten > .kopf-titel { flex: 1 1 0; max-width: none; }
+      .kopfzeile.mitkarten > .kopfkarten { order: 3; flex: 1 1 100%; }
+    }
     .unten {
       display: flex;
       align-items: center;
@@ -105,6 +124,21 @@
 
   const liste = (v) => (Array.isArray(v) ? v : []);
   const kopie = (v) => JSON.parse(JSON.stringify(v));
+
+  // Farbe des Textes in der Überschrift: ein Name aus der Liste oder eine CSS-Farbe
+  const TEXT_FARBEN = {
+    blau: "#1976d2",
+    gruen: "var(--success-color, #43a047)",
+    orange: "#ef7d00",
+    rot: "var(--error-color, #db4437)",
+    grau: "var(--secondary-text-color)",
+  };
+  function textFarbe(v) {
+    if (typeof v !== "string" || !v.trim()) return "";
+    const k = v.trim().toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(TEXT_FARBEN, k)) return TEXT_FARBEN[k];
+    return /^[#a-z0-9(),.%\s-]+$/i.test(v) ? v.trim() : "";
+  }
 
   // Symbol einer Entität aus den Karten übernehmen (z. B. das eigene Symbol einer Licht-Karte)
   function symbolAusKarten(entityId, karten) {
@@ -173,7 +207,7 @@
 
     setConfig(config) {
       if (!config || typeof config !== "object") throw new Error("Ungültige Konfiguration.");
-      for (const k of ["karten", "details", "vorschau", "text"]) {
+      for (const k of ["karten", "details", "vorschau", "text", "kopf"]) {
         if (config[k] !== undefined && config[k] !== null && !Array.isArray(config[k])) {
           throw new Error(`'${k}' muss eine Liste sein.`);
         }
@@ -185,6 +219,7 @@
         ...config,
         karten: liste(config.karten),
         details: liste(config.details),
+        kopf: liste(config.kopf),
         vorschau: liste(config.vorschau).filter((e) => typeof e === "string" && e),
         text: liste(config.text).filter((e) => typeof e === "string" && e),
       };
@@ -301,9 +336,10 @@
     // ---------- Aufbau ----------
 
     // Text links neben der Überschrift (seit 1.3.0)? Nur sinnvoll, wenn es einen Text gibt.
+    // Mit Karten in der Überschriftzeile (kopf, seit 1.4.0) gilt derselbe Aufbau: Titel – Text – Karten – Pfeil.
     _textLinks() {
       const c = this._config;
-      return c.text_links === true && c.text.length > 0;
+      return (c.text_links === true && c.text.length > 0) || c.kopf.length > 0;
     }
 
     // Die Überschrift. Normal eine Überschriften-Karte: Titel links, rechts Texte, Vorschau-Symbole, Pfeil.
@@ -403,7 +439,7 @@
 
     _ersetzen(alt, neu) {
       neu._abConfig = alt._abConfig;
-      for (const l of [this._karten, this._details]) {
+      for (const l of [this._karten, this._details, this._kopfKarten || []]) {
         const i = l.indexOf(alt);
         if (i >= 0) l[i] = neu;
       }
@@ -436,12 +472,34 @@
       this._kopfzeile.appendChild(this._kopf);
       this._kopfRest = null;
       this._kopftext = null;
+      this._kopfKarten = [];
       this._kopfzeile.classList.toggle("links", !!restCfg);
+      this._kopfzeile.classList.toggle("mitkarten", !!restCfg && this._config.kopf.length > 0);
       if (restCfg) {
         this._kopf.classList.add("kopf-titel");
-        this._kopftext = document.createElement("div");
-        this._kopftext.className = "kopftext";
-        this._kopfzeile.appendChild(this._kopftext);
+        if (this._config.text.length) {
+          this._kopftext = document.createElement("div");
+          this._kopftext.className = "kopftext";
+          const farbe = textFarbe(this._config.text_farbe);
+          if (farbe) this._kopftext.style.color = farbe;
+          this._kopfzeile.appendChild(this._kopftext);
+        }
+        if (this._config.kopf.length) {
+          // Karten in der Überschriftzeile: ein Tipp darauf gehört der Karte, er klappt nicht auf oder zu
+          const box = document.createElement("div");
+          box.className = "kopfkarten";
+          ["click", "keydown"].forEach((n) => box.addEventListener(n, (ev) => ev.stopPropagation()));
+          this._kopfKarten = this._config.kopf.map((k) => this._neueKarte(kopie(k)));
+          this._kopfKarten.forEach((el) => {
+            el._abKopf = true;
+            box.appendChild(el);
+          });
+          this._kopfzeile.appendChild(box);
+        } else if (!this._kopftext) {
+          const platz = document.createElement("div");
+          platz.className = "kopftext";
+          this._kopfzeile.appendChild(platz);
+        }
         this._kopfRest = this._neueKarte(restCfg);
         this._kopfRest.classList.add("kopf-rest");
         this._kopfzeile.appendChild(this._kopfRest);
@@ -465,7 +523,7 @@
     }
 
     _alle() {
-      return [this._kopf, this._kopfRest, ...this._karten, ...this._details].filter(Boolean);
+      return [this._kopf, this._kopfRest, ...(this._kopfKarten || []), ...this._karten, ...this._details].filter(Boolean);
     }
 
     _anwenden(kopfNeu = true) {
@@ -507,6 +565,7 @@
     // statt in die Karte darunter zu ragen.
     _layout() {
       this._alle().forEach((el) => {
+        if (el._abKopf) return; // Karten in der Überschriftzeile ordnet die Zeile selbst an
         const cfg = el._abConfig || {};
         let opt = {};
         try {
@@ -601,6 +660,22 @@
     { name: "text", selector: { entity: { multiple: true } } },
     { name: "text_links", selector: { boolean: {} } },
     {
+      name: "text_farbe",
+      selector: {
+        select: {
+          mode: "dropdown",
+          custom_value: true,
+          options: [
+            { value: "grau", label: "Grau (wie bisher)" },
+            { value: "blau", label: "Blau" },
+            { value: "gruen", label: "Grün" },
+            { value: "orange", label: "Orange" },
+            { value: "rot", label: "Rot" },
+          ],
+        },
+      },
+    },
+    {
       name: "",
       type: "grid",
       schema: [
@@ -629,6 +704,7 @@
     vorschau: "Vorschau in der Überschrift",
     text: "Text in der Überschrift",
     text_links: "Text links neben der Überschrift",
+    text_farbe: "Farbe des Textes",
     aufgeklappt: "Beim Öffnen aufgeklappt",
     merken: "Zustand auf diesem Gerät merken",
     helfer: "Helfer (optional)",
@@ -639,6 +715,7 @@
     vorschau: "Diese Geräte erscheinen als Symbol neben dem Pfeil, solange sie an sind.",
     text: "Der Zustand dieser Entitäten steht als Text in der Überschrift – immer, auch zugeklappt (z. B. ein Sensor „Nächste Abholung in 10 Tagen“).",
     text_links: "Aus: Der Text steht rechts vor dem Pfeil. Ein: Er steht links direkt hinter der Überschrift.",
+    text_farbe: "Wirkt, wenn der Text links neben der Überschrift steht. Auch eine eigene Farbe als Code ist möglich, z. B. #1976d2.",
     merken: "Sonst ist der Bereich nach jedem Neuladen wieder im Ausgangszustand.",
     helfer: "Mit einem Ein/Aus-Helfer ist der Bereich auf allen Geräten gleich auf- oder zugeklappt.",
   };
@@ -715,6 +792,12 @@
       root.innerHTML = `
         <style>${EDITOR_STYLE}</style>
         <div class="form"></div>
+        <details class="liste" data-key="kopf">
+          <summary><ha-icon icon="mdi:chevron-right"></ha-icon>Karten in der Überschriftzeile <span class="anzahl"></span></summary>
+          <div class="inhalt">
+            <div class="tipp">Stehen in derselben Zeile wie die Überschrift, zwischen Überschrift und Doppelpfeil – für schmale Karten, z. B. eine Leiste. Auf schmalen Bildschirmen rutschen sie unter die Überschrift. Ein Tipp auf so eine Karte gehört der Karte und klappt nicht auf.</div>
+          </div>
+        </details>
         <details class="liste" data-key="karten">
           <summary><ha-icon icon="mdi:chevron-right"></ha-icon>Immer sichtbare Karten <span class="anzahl"></span></summary>
           <div class="inhalt">
@@ -740,7 +823,7 @@
       root.querySelector(".form").appendChild(form);
       this._form = form;
 
-      for (const key of ["karten", "details"]) {
+      for (const key of ["kopf", "karten", "details"]) {
         const box = root.querySelector(`.liste[data-key="${key}"] .inhalt`);
         if (!Stapel || typeof Stapel.getConfigElement !== "function") {
           const hinweis = document.createElement("div");
@@ -763,7 +846,7 @@
       }
       // eine leere Liste gleich aufklappen, damit man sofort Karten hinzufügen kann
       root.querySelectorAll(".liste").forEach((d) => {
-        if (!liste(this._cfg[d.dataset.key]).length) d.open = true;
+        if (d.dataset.key !== "kopf" && !liste(this._cfg[d.dataset.key]).length) d.open = true;
       });
       this._aktualisieren();
     }
@@ -776,6 +859,7 @@
         vorschau: liste(c.vorschau),
         text: liste(c.text),
         text_links: c.text_links === true,
+        text_farbe: c.text_farbe || "grau",
         aufgeklappt: c.aufgeklappt === true,
         merken: c.merken === true,
         helfer: c.helfer || "",
@@ -787,7 +871,7 @@
       if (!this._form) return;
       const daten = this._formDaten();
       if (JSON.stringify(this._form.data) !== JSON.stringify(daten)) this._form.data = daten;
-      for (const key of ["karten", "details"]) {
+      for (const key of ["kopf", "karten", "details"]) {
         const cards = liste(this._cfg[key]);
         const anzahl = this.shadowRoot.querySelector(`.liste[data-key="${key}"] .anzahl`);
         if (anzahl) anzahl.textContent = `(${cards.length})`;
@@ -811,6 +895,8 @@
       neu.vorschau = liste(v.vorschau);
       if (liste(v.text).length) neu.text = liste(v.text);
       else delete neu.text;
+      if (v.text_farbe && v.text_farbe !== "grau") neu.text_farbe = v.text_farbe;
+      else delete neu.text_farbe;
       for (const k of ["aufgeklappt", "merken", "text_links"]) {
         if (v[k] === true) neu[k] = true;
         else delete neu[k];
@@ -827,7 +913,7 @@
 
     _senden(cfg) {
       // feste Reihenfolge, damit der Code-Editor übersichtlich bleibt
-      const ordnung = ["type", "titel", "icon", "stil", "vorschau", "text", "text_links", "aufgeklappt", "merken", "helfer", "karten", "details"];
+      const ordnung = ["type", "titel", "icon", "stil", "vorschau", "text", "text_links", "text_farbe", "aufgeklappt", "merken", "helfer", "kopf", "karten", "details"];
       const sortiert = {};
       ordnung.forEach((k) => {
         if (cfg[k] !== undefined) sortiert[k] = cfg[k];
@@ -848,7 +934,7 @@
     type: TAG,
     name: "peBs Aufklapp-Bereich",
     description:
-      "Überschrift mit Doppelpfeil: einige Karten immer sichtbar, weitere per Tipp auf die ganze Zeile auf- und zuklappen, unten eine Zeile zum Zuklappen. Vorschau eingeschalteter Geräte und ein Text (Zustand einer Entität) in der Überschrift.",
+      "Überschrift mit Doppelpfeil: einige Karten immer sichtbar, weitere per Tipp auf die ganze Zeile auf- und zuklappen, unten eine Zeile zum Zuklappen. Vorschau eingeschalteter Geräte, ein Text (Zustand einer Entität) und eigene Karten in der Überschriftzeile.",
     preview: true,
   });
   console.info(`%c AUFKLAPP-BEREICH %c ${VERSION} `, "color:#fff;background:#4a90d9;font-weight:600", "color:#4a90d9");
